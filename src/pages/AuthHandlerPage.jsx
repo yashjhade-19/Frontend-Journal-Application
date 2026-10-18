@@ -15,7 +15,7 @@ const AuthHandlerPage = () => {
   useEffect(() => {
     if (!token || !email) return; // Prevent running on empty rerender
 
-    console.log("AuthHandler received:", { token, email, username });
+
 
     localStorage.setItem('journalToken', token);
     localStorage.setItem('journalUser', JSON.stringify({ email, username }));
