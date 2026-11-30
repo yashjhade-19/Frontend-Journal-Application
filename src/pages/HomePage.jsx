@@ -12,6 +12,7 @@ const HomePage = () => {
   const [refreshJournals, setRefreshJournals] = useState(false);
   const [editingJournal, setEditingJournal] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const isAdmin = user?.roles?.includes('ADMIN');
 
   const handleJournalSaved = () => {
     setEditingJournal(null);
@@ -55,39 +56,45 @@ const HomePage = () => {
             <button
               className={`mobile-menu-btn ${isMobileMenuOpen ? 'active' : ''}`}
               onClick={toggleMobileMenu}
-              aria-label="Toggle menu"
+              aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="primary-navigation"
             >
               <span className="hamburger-line"></span>
               <span className="hamburger-line"></span>
               <span className="hamburger-line"></span>
             </button>
 
-            {/* Navigation */}
-            <nav className={`app-nav ${isMobileMenuOpen ? 'mobile-open' : ''}`}>
-              <button
-                onClick={() => handleNavClick('journals')}
-                className={`nav-btn ${activeTab === 'journals' ? 'active' : ''}`}
-              >
-                Journals
-              </button>
-              <button
-                onClick={() => handleNavClick('settings')}
-                className={`nav-btn ${activeTab === 'settings' ? 'active' : ''}`}
-              >
-                Settings
-              </button>
-            </nav>
-
-            {/* Desktop Header Right */}
-            <div className="header-right">
-              <div className="weather-container">
-                <WeatherWidget />
-              </div>
-              <div className="user-info">
-                <span className="username">Hi, {user?.userName || 'User'}</span>
-                <button onClick={logout} className="btn btn-logout">
-                  Logout
+            <div className={`header-menu ${isMobileMenuOpen ? 'mobile-open' : ''}`} id="primary-navigation">
+              <nav className="app-nav" aria-label="Main navigation">
+                <button
+                  onClick={() => handleNavClick('journals')}
+                  className={`nav-btn ${activeTab === 'journals' ? 'active' : ''}`}
+                  aria-current={activeTab === 'journals' ? 'page' : undefined}
+                >
+                  Journals
                 </button>
+                {isAdmin && (
+                  <button
+                    onClick={() => handleNavClick('settings')}
+                    className={`nav-btn ${activeTab === 'settings' ? 'active' : ''}`}
+                    aria-current={activeTab === 'settings' ? 'page' : undefined}
+                  >
+                    Settings
+                  </button>
+                )}
+              </nav>
+
+              <div className="header-right">
+                <div className="weather-container">
+                  <WeatherWidget />
+                </div>
+                <div className="user-info">
+                  <span className="username">Hi, {user?.userName || 'User'}</span>
+                  <button onClick={logout} className="btn btn-logout">
+                    Logout
+                  </button>
+                </div>
               </div>
             </div>
           </div>

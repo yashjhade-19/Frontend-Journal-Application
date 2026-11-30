@@ -76,6 +76,11 @@ export const getGoogleAuthUrl = async () => {
   return response.data;
 };
 
+export const getCurrentUser = async () => {
+  const response = await api.get('/user/me');
+  return response.data;
+};
+
 // JOURNALS
 export const journalAPI = {
   create: async (journalData) => {

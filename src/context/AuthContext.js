@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { getCurrentUser } from '../services/api';
 
 const AuthContext = createContext(null);
 const TOKEN_KEY = 'journalToken';
@@ -93,6 +94,27 @@ export const AuthProvider = ({ children }) => {
     const timerId = window.setTimeout(logout, remainingMs);
     return () => window.clearTimeout(timerId);
   }, [token, logout]);
+
+  // The login providers only return basic identity details. Fetch the
+  // authenticated profile so role-gated UI reflects the roles stored in MongoDB.
+  useEffect(() => {
+    if (!token) return undefined;
+
+    let cancelled = false;
+    getCurrentUser()
+      .then(profile => {
+        if (cancelled) return;
+        localStorage.setItem(USER_KEY, JSON.stringify(profile));
+        setUser(profile);
+      })
+      .catch(error => {
+        console.error('Failed to load current user profile:', error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   // API interceptor dispatches this event if the backend rejects an expired or
   // otherwise invalid token with 401. AuthProvider clears the UI state here.
