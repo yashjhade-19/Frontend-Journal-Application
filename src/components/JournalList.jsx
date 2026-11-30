@@ -1,21 +1,42 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { journalAPI } from '../services/api';
-import JournalForm from './JournalForm';
 import './JournalList.css';
 
-const JournalList = ({ refresh }) => {
+const JournalList = ({ refresh, onEdit }) => {
   const [journals, setJournals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [editingJournal, setEditingJournal] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedMood, setSelectedMood] = useState('ALL');
+  const [sortOrder, setSortOrder] = useState('NEWEST');
+
+  const visibleJournals = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return journals
+      .filter(journal => {
+        const matchesSearch = !query ||
+          String(journal.title || '').toLowerCase().includes(query) ||
+          String(journal.content || '').toLowerCase().includes(query);
+        const matchesMood = selectedMood === 'ALL' || journal.sentiment === selectedMood;
+        return matchesSearch && matchesMood;
+      })
+      .sort((first, second) => {
+        const firstDate = new Date(first.date).getTime();
+        const secondDate = new Date(second.date).getTime();
+        const firstTimestamp = Number.isNaN(firstDate) ? 0 : firstDate;
+        const secondTimestamp = Number.isNaN(secondDate) ? 0 : secondDate;
+        return sortOrder === 'NEWEST'
+          ? secondTimestamp - firstTimestamp
+          : firstTimestamp - secondTimestamp;
+      });
+  }, [journals, searchQuery, selectedMood, sortOrder]);
 
   const fetchJournals = async () => {
     try {
       setLoading(true);
       setError('');
       const data = await journalAPI.getAll();
-      console.log('Fetched journals:', data); // Debug log
-      setJournals(data);
+      setJournals(Array.isArray(data) ? data : []);
     } catch (err) {
       setError('Failed to load journals. Please try again later.');
       console.error('Journal fetch error:', err);
@@ -29,106 +50,125 @@ const JournalList = ({ refresh }) => {
   }, [refresh]);
 
   const handleDelete = async (id) => {
-    if (!id) return;
-    
-    if (window.confirm('Are you sure you want to delete this journal entry?')) {
-      try {
-        await journalAPI.delete(id);
-        // Update local state immediately
-        setJournals(prev => prev.filter(journal => journal.id !== id));
-      } catch (err) {
-        const errorMessage = err.response?.data?.message || 
-                            'Failed to delete journal. Please try again.';
-        setError(errorMessage);
-        console.error('Delete error:', err);
-        // If delete fails, refetch to ensure sync
-        fetchJournals();
-      }
-    }
-  };
+    if (!id || !window.confirm('Are you sure you want to delete this journal entry?')) return;
 
-  const handleFormSuccess = (journalData) => {
-    console.log('Form success with data:', journalData); // Debug log
-    
-    setEditingJournal(null);
-    
-    if (journalData && journalData.id) {
-      // We have valid journal data
-      if (editingJournal && editingJournal.id !== 'new') {
-        // Editing existing journal
-        setJournals(prev => prev.map(j => 
-          j.id === journalData.id ? { ...j, ...journalData } : j
-        ));
-      } else {
-        // Creating new journal
-        setJournals(prev => [journalData, ...prev]);
-      }
-    } else {
-      // No valid data received, fallback to refetch
-      console.log('No valid journal data received, refetching...');
+    try {
+      await journalAPI.delete(id);
+      setJournals(prev => prev.filter(journal => journal.id !== id));
+    } catch (err) {
+      const errorMessage = err.response?.data?.message ||
+        'Failed to delete journal. Please try again.';
+      setError(errorMessage);
+      console.error('Delete error:', err);
       fetchJournals();
     }
   };
 
   return (
-    <div className="journal-list">
+    <section className="journal-list">
       <div className="header-actions">
         <h1>My Journal Entries</h1>
-        {!editingJournal && (
-          <button 
-            className="add-new"
-            onClick={() => setEditingJournal({ id: 'new' })}
-          >
-            + Add New Entry
-          </button>
-        )}
       </div>
 
-      {editingJournal && (
-        <JournalForm
-          journal={editingJournal}
-          onSuccess={handleFormSuccess}
-          onCancel={() => setEditingJournal(null)}
-        />
-      )}
+      <div className="journal-controls">
+        <label className="search-control">
+          <svg className="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8" />
+            <path d="m16 16 5 5" />
+          </svg>
+          <input
+            type="search"
+            aria-label="Search journal entries"
+            placeholder="Search your journal entries..."
+            value={searchQuery}
+            onChange={event => setSearchQuery(event.target.value)}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="clear-search"
+              aria-label="Clear search"
+              onClick={() => setSearchQuery('')}
+            >
+              &times;
+            </button>
+          )}
+        </label>
 
-      {loading && !editingJournal && (
+        <label className="journal-select-control">
+          <span className="visually-hidden">Filter by mood</span>
+          <select
+            aria-label="Filter by mood"
+            value={selectedMood}
+            onChange={event => setSelectedMood(event.target.value)}
+          >
+            <option value="ALL">All Moods</option>
+            <option value="HAPPY">😊 Happy</option>
+            <option value="SAD">😢 Sad</option>
+            <option value="ANGRY">😠 Angry</option>
+            <option value="ANXIOUS">😰 Anxious</option>
+            <option value="NEUTRAL">😐 Neutral</option>
+          </select>
+        </label>
+
+        <label className="journal-select-control">
+          <span className="visually-hidden">Sort journal entries</span>
+          <select
+            aria-label="Sort journal entries"
+            value={sortOrder}
+            onChange={event => setSortOrder(event.target.value)}
+          >
+            <option value="NEWEST">Newest First</option>
+            <option value="OLDEST">Oldest First</option>
+          </select>
+        </label>
+      </div>
+
+      {loading && (
         <div className="loading-state">
           <p>Loading journal entries...</p>
         </div>
       )}
 
-      {error && !loading && !editingJournal && (
+      {error && !loading && (
         <div className="error-state">
           <p>{error}</p>
           <button onClick={fetchJournals}>Retry</button>
         </div>
       )}
 
-      {!loading && !error && !editingJournal && (
-        <div className="journals-container">
-          {journals.length === 0 ? (
-            <div className="empty-state">
-              <p>No journal entries found.</p>
-            </div>
-          ) : (
-            journals.map(journal => (
-              <div key={journal.id} className="journal-card">
+      {!loading && !error && (
+        journals.length === 0 ? (
+          <div className="empty-state">
+            <p>No journal entries available yet.</p>
+          </div>
+        ) : visibleJournals.length === 0 ? (
+          <div className="empty-state">
+            <p>{getNoResultsMessage(searchQuery, selectedMood)}</p>
+          </div>
+        ) : (
+          <div className="journals-container">
+            {visibleJournals.map(journal => (
+              <article key={journal.id} className="journal-card">
                 <div className="journal-header">
                   <h3>{journal.title}</h3>
-                  <span className={`sentiment ${journal.sentiment}`}>
+                  <span
+                    className={`sentiment ${journal.sentiment?.toLowerCase() || ''}`}
+                    aria-label={`${journal.sentiment || 'Unknown'} mood`}
+                    title={`${journal.sentiment || 'Unknown'} mood`}
+                  >
                     {getSentimentEmoji(journal.sentiment)}
                   </span>
                 </div>
                 <p className="journal-content">{journal.content}</p>
                 <div className="journal-footer">
-                  <div className="journal-date">
-                    {new Date(journal.date).toLocaleDateString()}
-                  </div>
+                  <time className="journal-date" dateTime={journal.date}>
+                    {journal.date ? new Date(journal.date).toLocaleDateString() : ''}
+                  </time>
                   <div className="journal-actions">
                     <button
                       className="btn-edit"
-                      onClick={() => setEditingJournal(journal)}
+                      onClick={() => onEdit?.(journal)}
                     >
                       Edit
                     </button>
@@ -140,12 +180,12 @@ const JournalList = ({ refresh }) => {
                     </button>
                   </div>
                 </div>
-              </div>
-            ))
-          )}
-        </div>
+              </article>
+            ))}
+          </div>
+        )
       )}
-    </div>
+    </section>
   );
 };
 
@@ -155,8 +195,19 @@ function getSentimentEmoji(sentiment) {
     SAD: '😢',
     ANGRY: '😠',
     ANXIOUS: '😰',
+    NEUTRAL: '😐',
   };
   return emojis[sentiment] || '';
+}
+
+function getNoResultsMessage(searchQuery, selectedMood) {
+  if (searchQuery.trim() && selectedMood !== 'ALL') {
+    return 'No journal entries match your search and selected mood.';
+  }
+  if (searchQuery.trim()) {
+    return 'No journal entries match your search.';
+  }
+  return 'No journal entries match the selected mood.';
 }
 
 export default JournalList;

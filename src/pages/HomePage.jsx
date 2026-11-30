@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import WeatherWidget from '../components/WeatherWidget';
 import JournalForm from '../components/JournalForm';
@@ -10,11 +10,22 @@ const HomePage = () => {
   const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState('journals');
   const [refreshJournals, setRefreshJournals] = useState(false);
+  const [editingJournal, setEditingJournal] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const handleJournalCreated = () => {
+  const handleJournalSaved = () => {
+    setEditingJournal(null);
     setRefreshJournals(prev => !prev);
   };
+
+  useEffect(() => {
+    if (editingJournal) {
+      document.getElementById('journal-form')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }
+  }, [editingJournal]);
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -88,8 +99,15 @@ const HomePage = () => {
           <div className="main-content">
             {activeTab === 'journals' ? (
               <>
-                <JournalForm onSuccess={handleJournalCreated} />
-                <JournalList refresh={refreshJournals} />
+                <JournalForm
+                  journal={editingJournal}
+                  onSuccess={handleJournalSaved}
+                  onCancel={() => setEditingJournal(null)}
+                />
+                <JournalList
+                  refresh={refreshJournals}
+                  onEdit={setEditingJournal}
+                />
               </>
             ) : (
               <SettingsPanel user={user} />

@@ -60,7 +60,7 @@ const JournalForm = ({ journal, onSuccess, onCancel }) => {
 };
 
   return (
-    <div className="journal-form">
+    <div className="journal-form" id="journal-form">
       <h2>{isEditMode ? 'Edit Journal Entry' : 'Create New Journal Entry'}</h2>
       {error && <div className="error-message">{error}</div>}
 
@@ -94,18 +94,21 @@ const JournalForm = ({ journal, onSuccess, onCancel }) => {
             <option value="SAD">Sad 😢</option>
             <option value="ANGRY">Angry 😠</option>
             <option value="ANXIOUS">Anxious 😰</option>
+            <option value="NEUTRAL">Neutral 😐</option>
           </select>
         </div>
 
         <div className="form-actions">
-          <button
-            type="button"
-            className="btn-cancel"
-            onClick={onCancel}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </button>
+          {isEditMode && (
+            <button
+              type="button"
+              className="btn-cancel"
+              onClick={onCancel}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </button>
+          )}
 
           <button
             className="create-journal-btn"

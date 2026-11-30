@@ -6,6 +6,7 @@
   margin-bottom: 32px;
   font-family: 'Segoe UI', sans-serif;
   border: 1px solid #B5EAD7; /* Mint green border */
+  scroll-margin-top: 110px;
 }
 
 .journal-form h2 {
